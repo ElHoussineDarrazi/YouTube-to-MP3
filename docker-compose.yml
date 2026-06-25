@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  youtube-to-mp3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: youtube-to-mp3
+    ports:
+      - "3000:3000"
+    volumes:
+      - /opt/youtube-to-mp3/downloads:/app/downloads
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+
+volumes:
+  downloads_data:

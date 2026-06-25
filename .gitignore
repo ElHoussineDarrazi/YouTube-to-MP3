@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Downloaded/converted files
+downloads/
+uploads/
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
+
+# Build artifacts
+*.tar.gz
+
+# OS files
+Thumbs.db

@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube to MP3 Converter</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; color: #333;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+        .header { text-align: center; margin-bottom: 2rem; }
+        .header h1 { color: white; font-size: 2.5rem; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .header p { color: rgba(255,255,255,0.9); font-size: 1.1rem; margin-top: 0.5rem; }
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .tab-btn {
+            flex: 1; padding: 0.8rem 1rem; border: none; border-radius: 10px 10px 0 0;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+            background: rgba(255,255,255,0.3); color: rgba(255,255,255,0.7); transition: all 0.3s;
+        }
+        .tab-btn.active { background: white; color: #333; }
+        .tab-btn:hover { background: rgba(255,255,255,0.5); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card {
+            background: white; border-radius: 0 16px 16px 16px; padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15); margin-bottom: 2rem;
+        }
+        .batch-card { border-radius: 16px 0 16px 16px; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555; }
+        .input-group { display: flex; gap: 0.5rem; }
+        .input-group input {
+            flex: 1; padding: 0.8rem 1rem; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1rem;
+        }
+        .input-group input:focus { outline: none; border-color: #667eea; }
+        .drop-zone {
+            border: 3px dashed #e0e0e0; border-radius: 12px; padding: 2rem;
+            text-align: center; cursor: pointer; transition: all 0.3s; background: #fafafa;
+        }
+        .drop-zone:hover, .drop-zone.dragover { border-color: #667eea; background: #f0f4ff; }
+        .drop-zone-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+        .drop-zone-text { color: #888; font-size: 1rem; }
+        .drop-zone-text strong { color: #667eea; }
+        .file-info-box { display: none; margin-top: 1rem; padding: 1rem; background: #f0fff4; border: 1px solid #ccffcc; border-radius: 10px; }
+        .file-info-box.show { display: block; }
+        .file-info-box .file-name { font-weight: 600; color: #006600; }
+        .quality-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .quality-option { flex: 1; min-width: 120px; }
+        .quality-option input[type="radio"] { display: none; }
+        .quality-option label {
+            display: block; padding: 0.8rem 1.2rem; border: 2px solid #e0e0e0;
+            border-radius: 10px; text-align: center; cursor: pointer; transition: all 0.3s; font-weight: 500;
+        }
+        .quality-option input[type="radio"]:checked + label { border-color: #667eea; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .quality-option label:hover { border-color: #667eea; }
+        .quality-option .badge { display: block; font-size: 0.75rem; color: #999; margin-top: 4px; }
+        .quality-option input[type="radio"]:checked + label .badge { color: rgba(255,255,255,0.8); }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+            padding: 0.8rem 2rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 600;
+            cursor: pointer; transition: all 0.3s; width: 100%;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102,126,234,0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); width: auto; padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+        .btn-danger:hover { box-shadow: 0 5px 20px rgba(239,68,68,0.4); }
+        .btn .spinner { display: none; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .btn.loading .spinner { display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-box { margin-top: 1rem; padding: 1rem; border-radius: 10px; display: none; }
+        .status-box.show { display: block; }
+        .status-box.error { background: #fff0f0; border: 1px solid #ffcccc; color: #cc0000; }
+        .status-box.success { background: #f0fff4; border: 1px solid #ccffcc; color: #006600; }
+        .progress-bar-container { margin-top: 1rem; display: none; }
+        .progress-bar-container.show { display: block; }
+        .progress-bar { width: 100%; height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); width: 0%; transition: width 0.5s; border-radius: 4px; }
+        .paste-btn { padding: 0.8rem 1rem; background: #f0f0f0; border: 2px solid #e0e0e0; border-radius: 10px; cursor: pointer; font-size: 1rem; transition: background 0.3s; white-space: nowrap; }
+        .paste-btn:hover { background: #e0e0e0; }
+        .batch-stats { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+        .stat-card { flex: 1; min-width: 80px; padding: 1rem; background: #f8f9ff; border-radius: 10px; text-align: center; }
+        .stat-card .stat-number { font-size: 1.5rem; font-weight: 700; color: #667eea; }
+        .stat-card .stat-label { font-size: 0.8rem; color: #888; margin-top: 4px; }
+        .stat-card.active-stat .stat-number { color: #f59e0b; }
+        .stat-card.success .stat-number { color: #10b981; }
+        .stat-card.error .stat-number { color: #ef4444; }
+        .log-container { margin-top: 1rem; background: #1e1e2e; border-radius: 10px; padding: 1rem; max-height: 300px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.8rem; display: none; }
+        .log-container.show { display: block; }
+        .log-line { color: #a0a0c0; white-space: pre-wrap; word-break: break-all; padding: 1px 0; }
+        .log-line.info { color: #89b4fa; }
+        .log-line.download { color: #a6e3a1; }
+        .log-line.progress { color: #f9e2af; }
+        .log-line.error { color: #f38ba8; }
+
+        .history-card { background: white; border-radius: 16px; padding: 2rem; box-shadow: 0 10px 40px rgba(0,0,0,0.15); margin-bottom: 2rem; }
+        .history-card h2 { margin-bottom: 1rem; color: #555; }
+        .history-card h2 .badge { font-size: 0.8rem; background: #f59e0b; color: white; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+
+        .file-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.8rem 0; border-bottom: 1px solid #f0f0f0; gap: 0.5rem;
+        }
+        .file-item:last-child { border-bottom: none; }
+        .file-item .file-info { flex: 1; min-width: 0; }
+        .file-item .file-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-item .file-url { font-size: 0.75rem; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-item .file-size { font-size: 0.85rem; color: #999; }
+        .file-item .file-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
+        .file-item .file-actions a, .file-item .file-actions button {
+            padding: 0.3rem 0.6rem; border-radius: 5px; font-size: 0.8rem; cursor: pointer; border: none;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+        }
+        .file-item .file-actions .dl-btn { background: #667eea; color: white; }
+        .file-item .file-actions .dl-btn:hover { background: #5a6fd6; }
+        .file-item .file-actions .del-btn { background: #fee2e2; color: #dc2626; }
+        .file-item .file-actions .del-btn:hover { background: #fecaca; }
+        .file-item .file-actions .log-btn { background: #f3f4f6; color: #4b5563; }
+        .file-item .file-actions .log-btn:hover { background: #e5e7eb; }
+        .file-item.converting { background: #fffbeb; border-radius: 6px; padding: 0.8rem; }
+        .file-item .progress-mini { font-size: 0.75rem; color: #f59e0b; }
+        .empty-state { text-align: center; color: #999; padding: 2rem; }
+        .batch-result-item { padding: 0.5rem 0; border-bottom: 1px solid #f5f5f5; font-size: 0.85rem; }
+        .batch-result-item:last-child { border-bottom: none; }
+        .batch-result-item .status-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .status-badge.success { background: #d1fae5; color: #065f46; }
+        .status-badge.error { background: #fee2e2; color: #991b1b; }
+        .status-badge.running { background: #fef3c7; color: #92400e; }
+        .log-toggle { font-size: 0.8rem; color: #667eea; cursor: pointer; }
+        .log-toggle:hover { text-decoration: underline; }
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.8rem; }
+            .input-group { flex-direction: column; }
+            .quality-group { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎵 YouTube to MP3</h1>
+        <p>Convertissez vos vidéos YouTube en MP3 haute qualité (⚡ parallélisé)</p>
+    </div>
+
+    <div style="text-align:right;margin-bottom:1rem;">
+        <button onclick="switchTab('files')" style="background:rgba(255,255,255,0.2);color:white;border:1px solid rgba(255,255,255,0.4);border-radius:10px;padding:0.5rem 1rem;cursor:pointer;font-size:0.9rem;">📂 Voir les fichiers MP3</button>
+    </div>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('single')">📝 Lien unique</button>
+        <button class="tab-btn" onclick="switchTab('batch')">📦 Lot parallèle</button>
+        <button class="tab-btn" onclick="switchTab('files')">📂 Fichiers</button>
+    </div>
+
+    <!-- Single -->
+    <div class="tab-content active" id="tabSingleContent">
+        <div class="card">
+            <div class="form-group">
+                <label>Lien YouTube</label>
+                <div class="input-group">
+                    <input type="url" id="url" placeholder="https://www.youtube.com/watch?v=..." />
+                    <button class="paste-btn" onclick="pasteUrl()">📋 Coller</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Qualité audio</label>
+                <div class="quality-group">
+                    <div class="quality-option"><input type="radio" name="quality" id="q-high" value="0" checked><label for="q-high">🎧 Haute <span class="badge">320 kbps</span></label></div>
+                    <div class="quality-option"><input type="radio" name="quality" id="q-medium" value="5"><label for="q-medium">🎵 Moyenne <span class="badge">256 kbps</span></label></div>
+                    <div class="quality-option"><input type="radio" name="quality" id="q-low" value="10"><label for="q-low">🔉 Standard <span class="badge">192 kbps</span></label></div>
+                </div>
+            </div>
+            <button class="btn" id="convertBtn" onclick="startConversion()"><span class="spinner"></span><span class="btn-text">🚀 Convertir en MP3</span></button>
+            <div id="statusBox" class="status-box"></div>
+            <div id="progressContainer" class="progress-bar-container">
+                <div class="progress-bar"><div id="progressFill" class="progress-bar-fill"></div></div>
+                <p style="text-align:center;margin-top:0.5rem;color:#666;font-size:0.9rem;" id="progressText">Téléchargement...</p>
+            </div>
+            <div class="log-container" id="singleLogContainer"><div id="singleLogContent"></div></div>
+        </div>
+    </div>
+
+    <!-- Batch -->
+    <div class="tab-content" id="tabBatchContent">
+        <div class="card batch-card">
+            <div class="form-group">
+                <label>Fichier JSON avec les URLs</label>
+                <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                    <div class="drop-zone-icon">📄</div>
+                    <div class="drop-zone-text"><strong>Cliquez</strong> ou <strong>glissez-déposez</strong> votre fichier JSON</div>
+                    <div class="drop-zone-text" style="font-size:0.85rem;margin-top:8px;">Format: <code style="background:#eee;padding:2px 6px;border-radius:4px;">["url1","url2",...]</code></div>
+                </div>
+                <input type="file" id="fileInput" accept=".json,application/json" style="display:none" onchange="handleFileSelect(event)" />
+            </div>
+            <div class="file-info-box" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-count" id="fileCount"></div>
+            </div>
+            <div class="form-group">
+                <label>Qualité audio</label>
+                <div class="quality-group">
+                    <div class="quality-option"><input type="radio" name="batch-quality" id="bq-high" value="0" checked><label for="bq-high">🎧 Haute <span class="badge">320 kbps</span></label></div>
+                    <div class="quality-option"><input type="radio" name="batch-quality" id="bq-medium" value="5"><label for="bq-medium">🎵 Moyenne <span class="badge">256 kbps</span></label></div>
+                    <div class="quality-option"><input type="radio" name="batch-quality" id="bq-low" value="10"><label for="bq-low">🔉 Standard <span class="badge">192 kbps</span></label></div>
+                </div>
+            </div>
+            <button class="btn btn-secondary" id="batchConvertBtn" onclick="startBatchConversion()"><span class="spinner"></span><span class="btn-text">📦 Convertir le lot (parallèle)</span></button>
+            <div id="batchStatusBox" class="status-box"></div>
+            <div id="batchProgressContainer" class="progress-bar-container">
+                <div class="progress-bar"><div id="batchProgressFill" class="progress-bar-fill"></div></div>
+                <p style="text-align:center;margin-top:0.5rem;color:#666;font-size:0.9rem;" id="batchProgressText">Traitement...</p>
+            </div>
+            <div class="batch-stats" id="batchStats" style="display:none;">
+                <div class="stat-card"><div class="stat-number" id="statTotal">0</div><div class="stat-label">Total</div></div>
+                <div class="stat-card active-stat"><div class="stat-number" id="statActive">0</div><div class="stat-label">En cours</div></div>
+                <div class="stat-card success"><div class="stat-number" id="statSuccess">0</div><div class="stat-label">Réussis</div></div>
+                <div class="stat-card error"><div class="stat-number" id="statError">0</div><div class="stat-label">Échecs</div></div>
+            </div>
+            <div id="batchResults" style="margin-top:1rem;max-height:400px;overflow-y:auto;"></div>
+        </div>
+    </div>
+
+    <!-- Files Tab -->
+    <div class="tab-content" id="tabFilesContent">
+        <!-- Active conversions -->
+        <div class="history-card" style="margin-bottom:2rem;">
+            <h2>⏳ Conversions en cours</h2>
+            <div id="activeList"><div class="empty-state">Aucune conversion en cours</div></div>
+        </div>
+
+        <!-- Completed files -->
+        <div class="history-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h2 style="margin-bottom:0;">📂 Fichiers MP3 <span id="fileCountBadge" class="badge">0</span></h2>
+                <button id="downloadAllBtn" onclick="downloadAllZip()" class="btn" style="width:auto;padding:0.5rem 1rem;font-size:0.9rem;">📦 Télécharger tout (ZIP)</button>
+            </div>
+            <div id="filesList"><div class="empty-state">Aucun fichier</div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    const btns = document.querySelectorAll('.tab-btn');
+    if (tab === 'single') { btns[0].classList.add('active'); document.getElementById('tabSingleContent').classList.add('active'); }
+    else if (tab === 'batch') { btns[1].classList.add('active'); document.getElementById('tabBatchContent').classList.add('active'); }
+    else { btns[2].classList.add('active'); document.getElementById('tabFilesContent').classList.add('active'); loadFiles(); }
+}
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); if (e.dataTransfer.files.length > 0) { document.getElementById('fileInput').files = e.dataTransfer.files; handleFileSelect({ target: { files: e.dataTransfer.files } }); } });
+
+let selectedFile = null;
+function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.name.endsWith('.json')) { alert('Veuillez sélectionner un fichier JSON'); return; }
+    selectedFile = file;
+    document.getElementById('fileInfo').classList.add('show');
+    document.getElementById('fileName').textContent = `📄 ${file.name}`;
+    const reader = new FileReader();
+    reader.onload = e => { try { const u = JSON.parse(e.target.result); document.getElementById('fileCount').textContent = Array.isArray(u) ? `${u.length} URL(s)` : '⚠️ Format'; } catch(err) { document.getElementById('fileCount').textContent = '⚠️ JSON'; } };
+    reader.readAsText(file);
+}
+
+async function pasteUrl() { try { document.getElementById('url').value = await navigator.clipboard.readText(); } catch(e) { document.getElementById('url').focus(); } }
+
+// ---- SINGLE ----
+async function startConversion() {
+    const url = document.getElementById('url').value.trim();
+    const quality = document.querySelector('input[name="quality"]:checked').value;
+    const btn = document.getElementById('convertBtn');
+    if (!url) { showStatus('Entrez un lien YouTube', 'error'); return; }
+    btn.classList.add('loading'); btn.querySelector('.btn-text').textContent = 'Conversion...'; btn.disabled = true;
+    document.getElementById('statusBox').classList.remove('show');
+    document.getElementById('progressContainer').classList.add('show');
+    document.getElementById('singleLogContainer').classList.remove('show');
+    try {
+        const res = await fetch('/api/convert', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url, quality}) });
+        const data = await res.json();
+        if (!res.ok) { showStatus(data.error, 'error'); resetBtn(); document.getElementById('progressContainer').classList.remove('show'); return; }
+        startLogPolling(data.jobId, 'singleLogContent', 'singleLogContainer');
+        pollStatus(data.jobId);
+    } catch(err) { showStatus('Erreur: '+err.message, 'error'); resetBtn(); document.getElementById('progressContainer').classList.remove('show'); }
+}
+
+async function pollStatus(jobId) {
+    const pf = document.getElementById('progressFill'), pt = document.getElementById('progressText');
+    let a = 0, m = 300;
+    const poll = setInterval(async () => {
+        a++; pf.style.width = Math.min(95, a/m*100)+'%';
+        pt.textContent = `Conversion${'.'.repeat((a%3)+1)}`;
+        try {
+            const r = await fetch(`/api/status/${jobId}`), d = await r.json();
+            if (d.status === 'completed') {
+                clearInterval(poll); pf.style.width = '100%'; pt.textContent = '✅ Terminé !';
+                showStatus(`<strong>✅ Réussi !</strong><br><span>${d.filename}</span><br><span style="color:#666;font-size:0.9rem;">${d.sizeFormatted}</span><br><a href="${d.downloadUrl}" style="display:inline-flex;align-items:center;gap:0.5rem;margin-top:0.5rem;padding:0.6rem 1.5rem;background:#10b981;color:white;text-decoration:none;border-radius:8px;font-weight:600;" download>⬇️ Télécharger (${d.sizeFormatted})</a> <button onclick="switchTab('files')" style="display:inline-flex;align-items:center;gap:0.5rem;margin-top:0.5rem;padding:0.6rem 1.5rem;background:#667eea;color:white;border:none;border-radius:8px;font-weight:600;cursor:pointer;margin-left:0.5rem;">📂 Voir le dossier</button>`, 'success');
+                resetBtn(); loadFiles();
+            } else if (d.status === 'error') { clearInterval(poll); showStatus('❌ '+d.error, 'error'); resetBtn(); document.getElementById('progressContainer').classList.remove('show'); }
+        } catch(e) {}
+        if (a >= m) { clearInterval(poll); showStatus('⏱️ Délai dépassé', 'error'); resetBtn(); document.getElementById('progressContainer').classList.remove('show'); }
+    }, 1000);
+}
+
+// ---- LOGS ----
+const logPollers = {};
+function startLogPolling(jobId, contentId, containerId) {
+    if (logPollers[jobId]) clearInterval(logPollers[jobId]);
+    const c = document.getElementById(containerId), ct = document.getElementById(contentId);
+    c.classList.add('show'); let last = 0;
+    logPollers[jobId] = setInterval(async () => {
+        try {
+            const r = await fetch(`/api/logs/${jobId}?tail=30`), d = await r.json();
+            if (d.logs) {
+                const lines = d.logs.split('\n').filter(l => l.trim());
+                if (lines.length > last) {
+                    ct.innerHTML = lines.map(l => {
+                        const cls = l.includes('[download]') ? 'progress' : l.includes('ERROR') ? 'error' : l.includes('Starting') ? 'info' : 'download';
+                        return `<div class="log-line ${cls}">${escapeHtml(l)}</div>`;
+                    }).join('');
+                    c.scrollTop = c.scrollHeight; last = lines.length;
+                }
+            }
+            if (d.status === 'completed') { clearInterval(logPollers[jobId]); delete logPollers[jobId]; }
+        } catch(e) {}
+    }, 1500);
+}
+function escapeHtml(t) { return t.replace(/[&<>"']/g, m => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#039;'})[m]); }
+
+// ---- BATCH ----
+async function startBatchConversion() {
+    if (!selectedFile) { showBatchStatus('Sélectionnez un fichier JSON', 'error'); return; }
+    const q = document.querySelector('input[name="batch-quality"]:checked').value, btn = document.getElementById('batchConvertBtn');
+    btn.classList.add('loading'); btn.querySelector('.btn-text').textContent = 'Conversion...'; btn.disabled = true;
+    document.getElementById('batchStatusBox').classList.remove('show');
+    document.getElementById('batchProgressContainer').classList.add('show');
+    document.getElementById('batchStats').style.display = 'none';
+    document.getElementById('batchResults').innerHTML = '';
+    const fd = new FormData(); fd.append('file', selectedFile); fd.append('quality', q);
+    try {
+        const r = await fetch('/api/batch-convert', { method:'POST', body: fd }), d = await r.json();
+        if (!r.ok) { showBatchStatus(d.error, 'error'); resetBatchBtn(); document.getElementById('batchProgressContainer').classList.remove('show'); return; }
+        pollBatchStatus(d.batchId, d.total);
+    } catch(e) { showBatchStatus('Erreur: '+e.message, 'error'); resetBatchBtn(); document.getElementById('batchProgressContainer').classList.remove('show'); }
+}
+
+async function pollBatchStatus(batchId, total) {
+    const pf = document.getElementById('batchProgressFill'), pt = document.getElementById('batchProgressText');
+    const sc = document.getElementById('batchStats'), rd = document.getElementById('batchResults');
+    let a = 0, m = 1200;
+    const poll = setInterval(async () => {
+        a++;
+        try {
+            const r = await fetch(`/api/batch-status/${batchId}`), d = await r.json();
+            sc.style.display = 'flex';
+            document.getElementById('statTotal').textContent = d.total || total;
+            document.getElementById('statActive').textContent = d.active || 0;
+            document.getElementById('statSuccess').textContent = d.completed || 0;
+            document.getElementById('statError').textContent = d.errors || 0;
+            const done = (d.completed||0)+(d.errors||0);
+            pf.style.width = Math.min(99, done/(d.total||total)*100)+'%';
+            pt.textContent = `Progression: ${done}/${d.total||total} (${d.active||0} en cours)`;
+            if (d.results && d.results.length) {
+                rd.innerHTML = d.results.map(r => {
+                    const sc2 = r.status === 'completed' ? 'success' : 'error';
+                    const ic = r.status === 'completed' ? '✅' : '❌';
+                    const ll = r.jobId ? `<span class="log-toggle" onclick='showLogModal("${r.jobId}", "${escapeHtml(r.url)}")'>📜</span>` : '';
+                    return `<div class="batch-result-item">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span><span class="status-badge ${sc2}">${ic}</span> <strong>${r.filename||'...'}</strong></span>
+                            <span>${ll}${r.downloadUrl ? `<a href="${r.downloadUrl}" style="padding:0.2rem 0.5rem;background:#667eea;color:white;text-decoration:none;border-radius:4px;font-size:0.8rem;margin-left:0.3rem;" download>⬇️</a>` : ''}</span>
+                        </div>
+                        <div class="url-text">${r.url}</div>
+                        ${r.sizeFormatted ? `<div style="color:#888;font-size:0.8rem;">${r.sizeFormatted}</div>` : ''}
+                    </div>`;
+                }).join('');
+            }
+            if (d.status === 'completed' || (done >= (d.total||total) && d.active === 0 && done > 0)) {
+                clearInterval(poll); pf.style.width = '100%'; pt.textContent = '✅ Terminé !';
+                resetBatchBtn(); loadFiles();
+            }
+        } catch(e) {}
+        if (a >= m) { clearInterval(poll); showBatchStatus('⏱️ Délai dépassé', 'error'); resetBatchBtn(); }
+    }, 2000);
+}
+
+// ---- FILES TAB ----
+async function loadFiles() {
+    await loadActiveConversions();
+    await loadCompletedFiles();
+}
+
+async function loadActiveConversions() {
+    try {
+        const r = await fetch('/api/active'), jobs = await r.json();
+        const list = document.getElementById('activeList');
+        if (!jobs.length) { list.innerHTML = '<div class="empty-state">Aucune conversion en cours</div>'; return; }
+        list.innerHTML = jobs.map(j => `
+            <div class="file-item converting">
+                <div class="file-info">
+                    <div class="file-name">⏳ ${escapeHtml(j.url.substring(0, 60))}...</div>
+                    <div class="file-url">🕐 ${formatDuration(j.elapsed)} | ${escapeHtml(j.lastLog.substring(0, 80))}</div>
+                    <div class="progress-mini">${escapeHtml(j.lastLog)}</div>
+                </div>
+                <div class="file-actions">
+                    <button class="log-btn" onclick="showLogModal('${j.jobId}', '${escapeHtml(j.url)}')">📜</button>
+                    <button class="del-btn" onclick="deleteJob('${j.jobId}')">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    } catch(e) {}
+}
+
+async function loadCompletedFiles() {
+    try {
+        const r = await fetch('/api/history'), files = await r.json();
+        const list = document.getElementById('filesList'), badge = document.getElementById('fileCountBadge');
+        badge.textContent = files.length;
+        if (!files.length) { list.innerHTML = '<div class="empty-state">Aucun fichier MP3</div>'; return; }
+        list.innerHTML = files.map(f => `
+            <div class="file-item">
+                <div class="file-info">
+                    <div class="file-name">🎵 ${f.filename}</div>
+                    <div class="file-url">${f.url ? escapeHtml(f.url.substring(0, 60)) + '...' : ''}</div>
+                    <div class="file-size">${f.sizeFormatted || ''}</div>
+                </div>
+                <div class="file-actions">
+                    <a href="${f.downloadUrl}" class="dl-btn" download>⬇️</a>
+                    <button class="del-btn" onclick="deleteJob('${f.jobId}')">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    } catch(e) {}
+}
+
+async function deleteJob(jobId) {
+    if (!confirm('Supprimer ce fichier ?')) return;
+    try {
+        const r = await fetch(`/api/delete/${jobId}`, { method: 'DELETE' });
+        const d = await r.json();
+        if (d.success) { loadFiles(); showBatchStatus('✅ Fichier supprimé', 'success'); }
+        else alert('Erreur: '+d.error);
+    } catch(e) { alert('Erreur: '+e.message); }
+}
+
+function formatDuration(secs) {
+    if (!secs) return '0s';
+    const m = Math.floor(secs / 60), s = secs % 60;
+    return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+async function downloadAllZip() {
+    try {
+        const btn = document.getElementById('downloadAllBtn');
+        btn.disabled = true; btn.textContent = '📦 Génération...';
+        window.location.href = '/api/download-all';
+        setTimeout(() => { btn.disabled = false; btn.textContent = '📦 Télécharger tout (ZIP)'; }, 3000);
+    } catch(e) { alert('Erreur: '+e.message); }
+}
+
+// Log modal
+let logModal = null;
+function showLogModal(jobId, url) {
+    if (!logModal) {
+        logModal = document.createElement('div');
+        logModal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:1000;display:flex;align-items:center;justify-content:center;';
+        logModal.innerHTML = `
+            <div style="background:#1e1e2e;border-radius:16px;padding:1.5rem;width:90%;max-width:800px;max-height:80vh;display:flex;flex-direction:column;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                    <h3 style="color:white;font-size:1rem;" id="logModalTitle">📜 Logs</h3>
+                    <button onclick="this.parentElement.parentElement.parentElement.style.display='none'" style="background:none;border:none;color:#aaa;font-size:1.5rem;cursor:pointer;">✕</button>
+                </div>
+                <div id="logModalContent" style="background:#111;border-radius:8px;padding:1rem;overflow-y:auto;font-family:monospace;font-size:0.8rem;color:#a0a0c0;flex:1;min-height:300px;white-space:pre-wrap;word-break:break-all;"></div>
+                <p style="color:#666;font-size:0.75rem;margin-top:0.5rem;text-align:center;">Mise à jour en direct</p>
+            </div>`;
+        document.body.appendChild(logModal);
+        logModal.addEventListener('click', e => { if (e.target === logModal) logModal.style.display = 'none'; });
+    }
+    logModal.style.display = 'flex';
+    document.getElementById('logModalTitle').textContent = `📜 Logs - ${url.substring(0, 60)}...`;
+    document.getElementById('logModalContent').textContent = 'Chargement...';
+    if (logPollers['modal']) clearInterval(logPollers['modal']);
+    logPollers['modal'] = setInterval(async () => {
+        try {
+            const r = await fetch(`/api/logs/${jobId}?tail=100`), d = await r.json();
+            const ct = document.getElementById('logModalContent');
+            if (d.logs) {
+                const lines = d.logs.split('\n').filter(l => l.trim());
+                ct.innerHTML = lines.map(l => {
+                    const cls = l.includes('[download]') ? '#f9e2af' : l.includes('ERROR') ? '#f38ba8' : l.includes('Starting') ? '#89b4fa' : '#a6e3a1';
+                    return `<div style="color:${cls}">${escapeHtml(l)}</div>`;
+                }).join('');
+                ct.parentElement.scrollTop = ct.parentElement.scrollHeight;
+            }
+            if (d.status === 'completed' && logPollers['modal']) { clearInterval(logPollers['modal']); delete logPollers['modal']; }
+        } catch(e) {}
+    }, 1500);
+}
+
+// ---- HELPERS ----
+function showStatus(m, t) { const s=document.getElementById('statusBox'); s.className='status-box show '+t; s.innerHTML=m; }
+function showBatchStatus(m, t) { const s=document.getElementById('batchStatusBox'); s.className='status-box show '+t; s.innerHTML=m; }
+function resetBtn() { const b=document.getElementById('convertBtn'); b.classList.remove('loading'); b.querySelector('.btn-text').textContent='🚀 Convertir en MP3'; b.disabled=false; }
+function resetBatchBtn() { const b=document.getElementById('batchConvertBtn'); b.classList.remove('loading'); b.querySelector('.btn-text').textContent='📦 Convertir le lot (parallèle)'; b.disabled=false; }
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadCompletedFiles();
+    // Refresh active jobs every 5 seconds
+    setInterval(loadActiveConversions, 5000);
+});
+document.getElementById('url').addEventListener('keypress', function(e) { if (e.key === 'Enter') startConversion(); });
+</script>
+</body>
+</html>
