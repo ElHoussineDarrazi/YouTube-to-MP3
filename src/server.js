@@ -65,6 +65,7 @@ app.post('/api/convert', async (req, res) => {
     const proc = spawn('yt-dlp', [
       '-f', 'bestaudio', '--extract-audio', '--audio-format', 'mp3',
       '--audio-quality', bitrate, '-o', outputTemplate,
+      '--embed-thumbnail', '--convert-thumbnail', 'jpg',
       '--no-colors', '--newline', url.trim()
     ], { timeout: 600000 });
 
@@ -154,6 +155,7 @@ app.post('/api/batch-convert', upload.single('file'), async (req, res) => {
     const proc = spawn('yt-dlp', [
       '-f', 'bestaudio', '--extract-audio', '--audio-format', 'mp3',
       '--audio-quality', bitrate, '-o', outputTemplate,
+      '--embed-thumbnail', '--convert-thumbnail', 'jpg',
       '--no-colors', '--progress-template', 'download:[download] %(progress._default_template)s',
       '--newline', url
     ], { timeout: 600000 });
