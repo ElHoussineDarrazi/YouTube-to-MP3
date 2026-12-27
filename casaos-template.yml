@@ -1,0 +1,46 @@
+name: youtube-to-mp3
+services:
+  youtube-to-mp3:
+    container_name: youtube-to-mp3
+    image: youtube-to-mp3-youtube-to-mp3:latest
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    ports:
+      - target: 3000
+        published: "3000"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /DATA/AppData/youtube-to-mp3/downloads
+        target: /app/downloads
+        bind:
+          create_host_path: true
+    x-casaos:
+      appname: youtube-to-mp3
+      title:
+        en_US: YouTube to MP3
+        fr_FR: YouTube vers MP3
+      author: ElHoussineDarrazi
+      category: Media
+      icon: https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/YouTubeToMP3/icon.png
+      description:
+        en_US: Convert YouTube videos to MP3
+        fr_FR: Convertir des vidéos YouTube en MP3
+      index: /
+      scheme: http
+      is_uncontrolled: false
+      port_map: ""
+      ports:
+        - container: "3000"
+          description:
+            en_US: Web UI HTTP Port
+            fr_FR: Port HTTP Web UI
+          protocol: tcp
+      volumes:
+        - container: /app/downloads
+          description:
+            en_US: MP3 files folder
+            fr_FR: Dossier des fichiers MP3
+          host: /DATA/AppData/youtube-to-mp3/downloads
